@@ -121,6 +121,35 @@ ve bu sessizce geçilmez:
 `SERIAL_PORT` değeri mutlaka gerçek COM portuna çevrilmelidir; aksi halde
 kaydedilen veri sahte olur.
 
+## Wi-Fi TEST kaynağı (`--port WIFI`) — jüri kaydı DEĞİL
+
+Araçtaki (veya test kartı ESP32-S3'teki) ESP32, telemetriyi LoRa'ya ek
+olarak Wi-Fi üzerinden de yayınlayabilir (yalnız test). Zincir:
+
+```
+ESP32 ──Wi-Fi/MQTT──> HiveMQ Cloud ──> logger.py  (TUFAN-UKS-TELEMETRY/pc/wifi-telemetri)
+                                         │  logs/wifi_*.csv   (kalıcı kayıt)
+                                         └─ http://<pc>:8080/api/lines
+Monitor (--port WIFI) ──────────────────────┘  aynı kartlar / grafik / kayıt yolu
+```
+
+```
+python monitor.py --port WIFI                              # logger aynı PC'de (127.0.0.1:8080)
+python monitor.py --port WIFI:http://192.168.1.20:8080     # logger başka PC'de
+```
+
+- `wifi_source.py`, logger'dan gelen 19 alanlı `TEL,...` satırlarını UKS
+  kartının yaptığı dönüşümün aynısıyla (`telemetry.c::Decode_Line`
+  aralıkları + `main.c` CSV satırı) `CSV,...` satırına çevirir; sonrası
+  seri porttakiyle birebir aynı yoldur (ayrıştırma, dedup, yeni-boot, GUI).
+- Dosyalar `_WIFI` ekiyle yazılır (`telem_..._WIFI.csv`,
+  `events_..._WIFI.log`); pencere başlığında kalıcı
+  `[Wi-Fi TEST — JÜRİ KAYDI DEĞİL]` uyarısı görünür. Gerçek kayıtla ve
+  `_SIM` dosyalarıyla asla "önceki oturum" olarak karışmaz.
+- Logger'a ulaşılamazsa seri port kopmasındaki gibi periyodik yeniden
+  denenir; 5 sn yeni satır gelmezse `LINK,DOWN`, geri gelince `LINK,UP`
+  üretilir (UKS'in davranışının karşılığı).
+
 ## Batarya kapasitesi
 
 `config.py` içinde `BATTERY_CAPACITY_WH` değeri, kalan enerji (Wh)

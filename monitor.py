@@ -24,6 +24,7 @@ import threading
 import time
 
 import config
+from wifi_source import is_wifi_port
 from monitor_core import (
     MAX_WORKER_RESTARTS,
     WorkerHeartbeat,
@@ -324,6 +325,10 @@ class MonitorApp:
             # uyarisiyla ayni kalicilikta baslikta gorunur kalmali (ikisi
             # ayni anda gecerliyse ikisi de eklenir).
             title += " [SİMÜLASYON — GERÇEK VERİ DEĞİL]"
+        if is_wifi_port(config.SERIAL_PORT):
+            # Wi-Fi TEST kaynağı: veri LoRa/UKS'ten değil Wi-Fi logger'ından
+            # gelir; jüri kaydı değildir (dosyalar _WIFI ekli).
+            title += " [Wi-Fi TEST — JÜRİ KAYDI DEĞİL]"
         if self.recording_stopped:
             # MON-01 (madde 19): pencere başlığına KALICI/görünür bir uyarı --
             # ekran görüntüsü tek başına bile "kayıt durdu" kanıtı taşısın.
@@ -1002,7 +1007,8 @@ def parse_args(argv=None):
         "--port",
         default=None,
         help="Seri port (orn. COM5, /dev/cu.usbserial-xxx). Verilirse "
-        "config.py'deki SERIAL_PORT degerini ezer.",
+        "config.py'deki SERIAL_PORT degerini ezer. Wi-Fi TEST kaynagi icin "
+        "WIFI veya WIFI:http://<logger>:8080 (bkz. wifi_source.py).",
     )
     parser.add_argument(
         "--no-gui",

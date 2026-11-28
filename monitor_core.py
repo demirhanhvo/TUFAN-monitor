@@ -22,6 +22,7 @@ import serial
 from serial.tools import list_ports
 
 import config
+from wifi_source import WifiLoggerSource, is_wifi_port, logger_url_from_port
 from csv_logger import (
     HEADER,
     detect_new_boot,
@@ -247,12 +248,21 @@ def truncate_path_for_display(path, max_len=60):
     return path[:head_len] + "..." + path[-tail_len:]
 
 
+# Gerçek jüri kaydı (LoRa→UKS→seri) DIŞINDAKİ kaynakların dosya adı ekleri.
+NON_JURY_SUFFIXES = ("_SIM", "_WIFI")
+
+
 def _simulate_suffix():
     """SIMULATE modunda sahte veri dosyalarını gerçek kayıttan ayırmak için
     dosya adı eki. Tek noktadan çözülür: open_log_file/open_events_log
     çağıran her yer (ilk açılış ve yeni-boot sonrası yeniden açılış dahil)
-    bunu otomatik alır."""
-    return "_SIM" if config.SERIAL_PORT == "SIMULATE" else ""
+    bunu otomatik alır. Wi-Fi TEST kaynağı (--port WIFI) da aynı şekilde
+    "_WIFI" eki alır -- jüri kaydıyla karışmaz (bkz. wifi_source.py)."""
+    if config.SERIAL_PORT == "SIMULATE":
+        return "_SIM"
+    if is_wifi_port(config.SERIAL_PORT):
+        return "_WIFI"
+    return ""
 
 
 # MON-14 (madde 85): bilinen bulut senkron klasörü adları -- kayıt sırasında
@@ -305,7 +315,10 @@ def find_previous_session_file(directory, suffix=""):
     for name in os.listdir(directory):
         if not (name.startswith("telem_") and name.endswith(".csv")):
             continue
-        if bool(suffix) != ("_SIM" in name):
+        if suffix:
+            if suffix not in name:
+                continue
+        elif any(tag in name for tag in NON_JURY_SUFFIXES):
             continue
         candidates.append(os.path.join(directory, name))
     if not candidates:
@@ -462,6 +475,10 @@ def open_serial_connection():
     açılamazsa orijinal SerialException'ı fırlatır."""
     if config.SERIAL_PORT == "SIMULATE":
         return MockSerial()
+    if is_wifi_port(config.SERIAL_PORT):
+        # Wi-Fi TEST: seri port yerine logger.py'nin HTTP API'si. Ulaşılamazsa
+        # serial.SerialException fırlatır (port bulunamadı yolu, yeniden dener).
+        return WifiLoggerSource(logger_url_from_port(config.SERIAL_PORT))
     try:
         return serial.Serial(config.SERIAL_PORT, config.SERIAL_BAUD, timeout=2)
     except serial.SerialException as primary_exc:
@@ -619,6 +636,13 @@ def serial_worker(data_queue, stop_event, connect=open_serial_connection,
                 "UYARI: BATARYA KAPASITESI TEYITSIZ — kalan_enerji_Wh kolonu "
                 "gecersiz (config.py: CONFIG_CONFIRMED=False)"
             )
+        if is_wifi_port(config.SERIAL_PORT):
+            print(
+                "UYARI: Wi-Fi TEST kaynagi aktif ("
+                + logger_url_from_port(config.SERIAL_PORT)
+                + ") — dosyalar _WIFI ekiyle yazilir, JURI KAYDI DEGILDIR"
+            )
+            safe_log_event("Wi-Fi TEST kaynagi: " + logger_url_from_port(config.SERIAL_PORT))
         if config.SERIAL_PORT == "SIMULATE":
             print(
                 "UYARI: SIMULATE modu aktif — uretilen tum veri SAHTEDIR, "
