@@ -1,7 +1,7 @@
 """Wi-Fi TEST kaynağı — TUFAN-monitor'e seri port yerine Wi-Fi logger'ından veri.
 
 Zincir:
-    ESP32 ──Wi-Fi/MQTT──> HiveMQ ──> logger.py (TUFAN-UKS-TELEMETRY/pc/wifi-telemetri)
+    ESP32 ──Wi-Fi/MQTT──> EMQX ──> logger.py (TUFAN-UKS-TELEMETRY/pc/wifi-telemetri)
                                         │  logs/wifi_*.csv (kalıcı kayıt)
                                         └─ GET /api/lines?since=N
     BU MODÜL ──> TEL satırlarını UKS'in yaptığı dönüşümle "CSV," satırına çevirir

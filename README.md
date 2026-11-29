@@ -127,7 +127,7 @@ Araçtaki (veya test kartı ESP32-S3'teki) ESP32, telemetriyi LoRa'ya ek
 olarak Wi-Fi üzerinden de yayınlayabilir (yalnız test). Zincir:
 
 ```
-ESP32 ──Wi-Fi/MQTT──> HiveMQ Cloud ──> logger.py  (TUFAN-UKS-TELEMETRY/pc/wifi-telemetri)
+ESP32 ──Wi-Fi/MQTT──> EMQX Cloud ──> logger.py  (TUFAN-UKS-TELEMETRY/pc/wifi-telemetri)
                                          │  logs/wifi_*.csv   (kalıcı kayıt)
                                          └─ http://<pc>:8080/api/lines
 Monitor (--port WIFI) ──────────────────────┘  aynı kartlar / grafik / kayıt yolu
